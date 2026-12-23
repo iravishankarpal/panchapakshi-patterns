@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>5-Bird Relationship Pentagram</title>
+  <style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 24px;
+    background: #020617; color: #f8fafc;
+    font-family: "Segoe UI", system-ui, sans-serif;
+  }
+  h1, h2, h3 { margin: 0 0 12px 0; }
+  .subtitle { color: #94a3b8; margin-bottom: 20px; font-size: 14px; }
+  .card {
+    background: #0f172a; border: 1px solid #1e293b;
+    border-radius: 14px; padding: 18px;
+  }
+  .controls {
+    display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+    margin-bottom: 16px;
+  }
+  select, button {
+    background: #1e293b; color: #f8fafc; border: 1px solid #334155;
+    border-radius: 8px; padding: 7px 12px; font-size: 13px; cursor: pointer;
+  }
+  button.active { background: #4f46e5; border-color: #6366f1; }
+  .grid-2 {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(440px, 1fr));
+    gap: 18px;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td {
+    border: 1px solid #1e293b; padding: 8px 6px; text-align: center;
+  }
+  th { background: #1e293b; color: #cbd5e1; }
+  .pill {
+    display: inline-block; padding: 2px 8px; border-radius: 999px;
+    font-size: 11px; font-weight: 600;
+  }
+  .info-box {
+    margin-top: 12px; padding: 12px; border-radius: 10px;
+    background: #1e293b; font-size: 13px; line-height: 1.5;
+  }
+  .navbar {
+    display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+    padding-bottom: 16px; margin-bottom: 20px; border-bottom: 1px solid #1e293b;
+  }
+  .navbar .brand {
+    font-weight: 700; font-size: 15px; color: #f8fafc; margin-right: auto;
+  }
+  .navbar a {
+    text-decoration: none; color: #cbd5e1; background: #0f172a;
+    border: 1px solid #334155; padding: 6px 12px; border-radius: 8px; font-size: 13px;
+  }
+  .navbar a.active {
+    background: #4f46e5; border-color: #6366f1; color: #ffffff;
+  }
+</style>
+</head>
+<body>
+  <nav class="navbar"><span class="brand">Panchapakshi Patterns</span><a href="index.html">Combined Dashboard</a><a href="bird_pentagram.html" class="active">5-Bird Pentagram</a><a href="yamam_heatmap.html">Yamam Heatmap</a></nav>
+  <h1>5-Bird Relationship Pentagram</h1>
+  <div class="subtitle">Solid green = Friends &nbsp;|&nbsp; Dashed red = Enemies &nbsp;|&nbsp; Click any bird node to inspect</div>
+  <div class="card" style="max-width:560px">
+    <div class="controls">
+      <button id="btn-sukla" class="active">Suklapaksha</button>
+      <button id="btn-krishna">Krishnapaksha</button>
+    </div>
+    <svg id="pentagram" viewBox="0 0 500 440" style="width:100%;height:auto;"></svg>
+    <div id="bird-info" class="info-box"></div>
+  </div>
+  <script>
+    const RELATIONSHIPS = {"Suklapaksha": {"Vulture": {"friends": ["Peacock", "Owl"], "enemies": ["Crow", "Cock"], "deathDays": ["Thursday", "Saturday"], "rulingDays": {"dayTime": ["Sunday", "Tuesday"], "nightTime": ["Friday"]}}, "Owl": {"friends": ["Vulture", "Crow"], "enemies": ["Peacock", "Cock"], "deathDays": ["Sunday", "Friday"], "rulingDays": {"dayTime": ["Monday", "Wednesday"], "nightTime": ["Saturday"]}}, "Crow": {"friends": ["Owl", "Cock"], "enemies": ["Vulture", "Peacock"], "deathDays": ["Monday"], "rulingDays": {"dayTime": ["Thursday"], "nightTime": ["Sunday", "Tuesday"]}}, "Cock": {"friends": ["Peacock", "Crow"], "enemies": ["Vulture", "Owl"], "deathDays": ["Tuesday"], "rulingDays": {"dayTime": ["Friday"], "nightTime": ["Monday", "Wednesday"]}}, "Peacock": {"friends": ["Vulture", "Cock"], "enemies": ["Owl", "Crow"], "deathDays": ["Wednesday"], "rulingDays": {"dayTime": ["Saturday"], "nightTime": ["Thursday"]}}}, "Krishnapaksha": {"Vulture": {"friends": ["Peacock", "Crow"], "enemies": ["Owl", "Cock"], "deathDays": ["Tuesday"], "rulingDays": {"dayTime": ["Friday"], "nightTime": ["Sunday", "Tuesday"]}}, "Owl": {"friends": ["Cock", "Crow"], "enemies": ["Vulture", "Peacock"], "deathDays": ["Monday"], "rulingDays": {"dayTime": ["Thursday"], "nightTime": ["Wednesday"]}}, "Crow": {"friends": ["Owl", "Vulture"], "enemies": ["Peacock", "Cock"], "deathDays": ["Sunday"], "rulingDays": {"dayTime": ["Wednesday"], "nightTime": ["Thursday"]}}, "Cock": {"friends": ["Peacock", "Owl"], "enemies": ["Crow", "Vulture"], "deathDays": ["Thursday", "Saturday"], "rulingDays": {"dayTime": ["Sunday", "Tuesday"], "nightTime": ["Monday", "Saturday"]}}, "Peacock": {"friends": ["Vulture", "Cock"], "enemies": ["Owl", "Crow"], "deathDays": ["Wednesday", "Friday"], "rulingDays": {"dayTime": ["Monday", "Saturday"], "nightTime": ["Friday"]}}}};
+    
+  const BIRDS = ["Vulture", "Owl", "Crow", "Cock", "Peacock"];
+  const COLORS = {
+    Vulture: "#f59e0b", Owl: "#a78bfa", Crow: "#38bdf8", Cock: "#fb7185", Peacock: "#34d399"
+  };
+
+  function renderPentagram(containerId, infoId, paksha, selectedBird, onSelectBird) {
+    const svg = document.getElementById(containerId);
+    const info = document.getElementById(infoId);
+    const cx = 250, cy = 220, r = 155;
+    const coords = {};
+    BIRDS.forEach((b, i) => {
+      const a = -Math.PI / 2 + (i * 2 * Math.PI) / BIRDS.length;
+      coords[b] = { x: cx + r * Math.cos(a), y: cy + r * Math.sin(a) };
+    });
+
+    const rel = RELATIONSHIPS[paksha];
+    let html = "";
+    const drawn = new Set();
+
+    BIRDS.forEach(b1 => {
+      rel[b1].friends.forEach(b2 => {
+        const key = [b1, b2].sort().join("-");
+        if (drawn.has(key)) return;
+        drawn.add(key);
+        const dim = selectedBird && selectedBird !== b1 && selectedBird !== b2 ? 0.15 : 0.85;
+        html += `<line x1="${coords[b1].x}" y1="${coords[b1].y}" x2="${coords[b2].x}" y2="${coords[b2].y}"
+          stroke="#10b981" stroke-width="3" stroke-opacity="${dim}" />`;
+      });
+      rel[b1].enemies.forEach(b2 => {
+        const key = [b1, b2].sort().join("-");
+        if (drawn.has(key)) return;
+        drawn.add(key);
+        const dim = selectedBird && selectedBird !== b1 && selectedBird !== b2 ? 0.15 : 0.85;
+        html += `<line x1="${coords[b1].x}" y1="${coords[b1].y}" x2="${coords[b2].x}" y2="${coords[b2].y}"
+          stroke="#ef4444" stroke-width="2.5" stroke-dasharray="6 5" stroke-opacity="${dim}" />`;
+      });
+    });
+
+    BIRDS.forEach(b => {
+      const { x, y } = coords[b];
+      const active = selectedBird === b;
+      html += `
+        <g style="cursor:pointer" data-bird="${b}">
+          <circle cx="${x}" cy="${y}" r="${active ? 34 : 29}" fill="#0f172a"
+            stroke="${COLORS[b]}" stroke-width="${active ? 4.5 : 3}" />
+          <text x="${x}" y="${y + 5}" fill="#f8fafc" font-size="13" font-weight="600"
+            text-anchor="middle">${b}</text>
+        </g>`;
+    });
+
+    svg.innerHTML = html;
+    svg.querySelectorAll("g[data-bird]").forEach(el => {
+      el.addEventListener("click", () => onSelectBird(el.getAttribute("data-bird")));
+    });
+
+    const d = rel[selectedBird];
+    info.innerHTML = `
+      <strong>${selectedBird} (${paksha})</strong><br/>
+      <span style="color:#34d399">Friends:</span> ${d.friends.join(", ")} &nbsp;|&nbsp;
+      <span style="color:#f87171">Enemies:</span> ${d.enemies.join(", ")}<br/>
+      <span style="color:#fbbf24">Ruling (Day):</span> ${d.rulingDays.dayTime.join(", ")} &nbsp;|&nbsp;
+      <span style="color:#a78bfa">Ruling (Night):</span> ${d.rulingDays.nightTime.join(", ")} &nbsp;|&nbsp;
+      <span style="color:#94a3b8">Death Days:</span> ${d.deathDays.join(", ")}
+    `;
+  }
+
+    let paksha = "Suklapaksha";
+    let selectedBird = "Vulture";
+    const draw = () => renderPentagram("pentagram", "bird-info", paksha, selectedBird, b => { selectedBird = b; draw(); });
+    document.getElementById("btn-sukla").onclick = () => {
+      paksha = "Suklapaksha";
+      document.getElementById("btn-sukla").classList.add("active");
+      document.getElementById("btn-krishna").classList.remove("active");
+      draw();
+    };
+    document.getElementById("btn-krishna").onclick = () => {
+      paksha = "Krishnapaksha";
+      document.getElementById("btn-krishna").classList.add("active");
+      document.getElementById("btn-sukla").classList.remove("active");
+      draw();
+    };
+    draw();
+  </script>
+</body>
+</html>
